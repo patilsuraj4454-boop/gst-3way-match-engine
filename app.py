@@ -20,7 +20,7 @@ class Base(BaseHTTPRequestHandler):
         p=ROOT/"dashboard.html"; b=p.read_bytes(); self.send_response(200)
         self.send_header("Content-Type","text/html; charset=utf-8"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
 
-from gst_match import reconcile
+from gst_match import reconcile, score_invoice
 class Handler(Base):
     def do_GET(self):
         if self.path in ("/","/dashboard.html"): return self.dashboard()
@@ -33,8 +33,16 @@ class Handler(Base):
             data=self.body()
             if self.path=="/api/reconcile":
                 # po/grn/invoice may each be a JSON object, list (GRNs), JSON string, or key: value text
-                result=reconcile(data.get("po"),data.get("grn"),data.get("invoice",data.get("inv")),seen_invoices=data.get("seen_invoices"),tolerances=data.get("tolerances"))
+                invoice=data.get("invoice",data.get("inv"))
+                history=data.get("history") or data.get("seen_invoices")
+                result=reconcile(data.get("po"),data.get("grn"),invoice,seen_invoices=data.get("seen_invoices"),tolerances=data.get("tolerances"))
+                result["ml"]=score_invoice(result,invoice if isinstance(invoice,dict) else {},history)
                 return self.send_json(result)
+            if self.path=="/api/ml/score":
+                invoice=data.get("invoice",data.get("inv"))
+                history=data.get("history") or data.get("seen_invoices")
+                result=reconcile(data.get("po"),data.get("grn"),invoice,seen_invoices=data.get("seen_invoices"),tolerances=data.get("tolerances"))
+                return self.send_json(score_invoice(result,invoice if isinstance(invoice,dict) else {},history))
             return self.send_json({"error":"not found"},404)
         except Exception as e: return self.send_json({"error":str(e)},400)
 if __name__=="__main__": run(Handler)

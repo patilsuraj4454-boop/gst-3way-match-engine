@@ -396,3 +396,18 @@ Python code.
 - Line matching is exact-key based (SKU / HSN / description). Fuzzy
   description matching for vendor-renamed items is a possible extension,
   deliberately left out to keep results deterministic.
+
+## Local ML
+
+Standard-library models trained in-process on bundled examples — no
+API key or extra packages needed:
+
+- **Logistic regression** over rate/qty deviations, issue counts,
+  amount outlier z-score, round amounts and duplicate signals gives
+  an anomaly/fraud probability with reasons.
+- **TF-IDF cosine similarity** plus amount/vendor closeness flags
+  likely duplicate invoices against `history` / `seen_invoices`.
+
+`POST /api/reconcile` includes an `ml` section; `POST /api/ml/score`
+returns only the ML score. Scores are decision support; the
+deterministic match remains the payment source of truth.

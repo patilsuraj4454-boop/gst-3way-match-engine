@@ -7,6 +7,7 @@ Public API:
 """
 
 from .engine import reconcile
+from .ml import duplicate_similarity, score_invoice
 from .models import Issue, LineItem, ToleranceConfig
 from .parser import load_doc, normalise_document, parse_text
 from .report import format_inr, render_json, render_text
@@ -32,7 +33,9 @@ __all__ = [
     "parse_amount_in_words",
     "parse_date",
     "parse_text",
+    "duplicate_similarity",
     "reconcile",
+    "score_invoice",
     "render_json",
     "render_text",
     "validate_gstin",
