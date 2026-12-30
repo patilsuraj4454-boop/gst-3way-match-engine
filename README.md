@@ -6,6 +6,30 @@ the purchase order (PO) that authorised it and the goods receipt note
 All money arithmetic uses `Decimal`, so paise-level results are
 deterministic and reproducible.
 
+
+## Quickstart
+
+```bash
+git clone <repo-url> && cd gst-3way-match-engine
+python3 app.py            # dashboard + API on http://localhost:8000
+```
+
+No dependencies (Python 3.10+ standard library only). Set `PORT` to change the port.
+
+```bash
+curl localhost:8000/api/health
+curl localhost:8000/api/sample
+# PO / GRN / invoice may each be a JSON object or "key: value" text:
+curl -X POST localhost:8000/api/reconcile -H 'Content-Type: application/json' -d '{
+  "po": {"po_no":"PO-101","vendor":"Acme","qty":100,"rate":500,"hsn":"8471","gst_rate":18},
+  "grn": {"po_no":"PO-101","qty":90},
+  "invoice": "po_no: PO-101\ninvoice_no: INV-10\nvendor: Acme\nqty: 90\nrate: 500\nhsn: 8471\ngst_rate: 18\ntotal: 53100"
+}'
+```
+
+Docker: `docker build -t gst-3way-match . && docker run -p 8000:8000 gst-3way-match`
+
+Tests: `python3 -m unittest discover -s tests -v`
 ## The problem
 
 In B2B accounts payable, paying an invoice just because it arrived is how
