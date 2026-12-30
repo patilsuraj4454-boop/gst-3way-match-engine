@@ -1,0 +1,8 @@
+{
+  "po_no": "PO-101",
+  "vendor": "Acme",
+  "qty": 100,
+  "rate": 500,
+  "hsn": "8471",
+  "gst_rate": 18
+}

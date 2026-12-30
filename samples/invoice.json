@@ -1,0 +1,10 @@
+{
+  "po_no": "PO-101",
+  "invoice_no": "INV-9",
+  "vendor": "Acme",
+  "qty": 100,
+  "rate": 550,
+  "hsn": "8473",
+  "gst_rate": 18,
+  "total": 64900
+}

@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "description": "Keyboard",
+      "gst_rate": 18,
+      "hsn": "8471",
+      "qty": 10,
+      "rate": 1000,
+      "sku": "KB-1"
+    },
+    {
+      "description": "Mouse",
+      "gst_rate": 18,
+      "hsn": "8471",
+      "qty": 20,
+      "rate": 500,
+      "sku": "MS-2"
+    }
+  ],
+  "place_of_supply": "27",
+  "po_date": "2026-01-05",
+  "po_no": "PO-202",
+  "vendor": "Acme Traders Pvt Ltd",
+  "vendor_gstin": "27AAPFU0939F1ZV",
+  "vendor_state": "27"
+}

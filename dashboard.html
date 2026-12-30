@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GST 3-Way Match — Accounts Payable Ledger</title>
+<style>
+:root{
+  --paper:#fbf7ec;--paper2:#f4ecd8;--card:#fffdf6;--ink:#1d2a3a;--muted:#6b6a5e;
+  --navy:#17365d;--navy2:#0f2747;--rule:#d8cdb2;--rule2:#e7dec8;
+  --green:#177245;--green-bg:#e3f2e7;--red:#b3261e;--red-bg:#fbe7e4;
+  --amber:#9a6206;--amber-bg:#fdf0d3;--blue:#1b5fae;--blue-bg:#e2ecf8;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:
+    repeating-linear-gradient(to bottom,transparent 0 31px,rgba(23,54,93,.045) 31px 32px),
+    linear-gradient(90deg,transparent 0 54px,rgba(179,38,30,.16) 54px 55px,transparent 55px),
+    var(--paper)}
+.wrap{max-width:1220px;margin:0 auto;padding:26px 22px 44px 72px}
+@media(max-width:700px){.wrap{padding:18px 14px 36px}}
+header.top{border-bottom:3px double var(--navy);padding-bottom:16px;margin-bottom:18px}
+.eyebrow{font:700 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--red)}
+h1{font:700 clamp(27px,4vw,42px)/1.1 var(--serif);color:var(--navy2);margin:8px 0 6px}
+.sub{color:var(--muted);max-width:760px;margin:0}
+.sub b{color:var(--ink)}
+/* selector ledger tabs */
+.selector{display:flex;flex-wrap:wrap;gap:0;margin:18px 0 0;border:1px solid var(--navy);background:var(--card)}
+.selector button{flex:1 1 220px;appearance:none;border:0;border-right:1px solid var(--rule);background:transparent;
+  padding:11px 14px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.selector button:last-child{border-right:0}
+.selector button:hover{background:var(--paper2)}
+.selector button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.selector .inv{font:700 14px var(--mono);display:block}
+.selector .ven{font-size:12.5px;opacity:.82;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selector .tag{font:700 10px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.tag.ok{color:var(--green)} .tag.bad{color:var(--red)} .tag.warn{color:var(--amber)}
+button[aria-pressed="true"] .tag{color:#ffd98a}
+/* status strip */
+.strip{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px;margin:18px 0}
+@media(max-width:900px){.strip{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.strip{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--rule);border-top:3px solid var(--navy);padding:14px 16px;position:relative}
+.box .lab{font:700 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.box .big{font:700 25px/1.2 var(--mono);color:var(--navy2);margin-top:4px;font-variant-numeric:tabular-nums}
+.box .note{font-size:12.5px;color:var(--muted)}
+.stamp{display:inline-block;margin-top:6px;padding:4px 14px;border:3px solid currentColor;border-radius:4px;
+  font:800 20px var(--mono);letter-spacing:.14em;transform:rotate(-2deg);text-transform:uppercase}
+.stamp.match{color:var(--green);background:var(--green-bg)}
+.stamp.exception{color:var(--red);background:var(--red-bg)}
+h2{font:700 21px var(--serif);color:var(--navy2);margin:30px 0 4px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+h2 .no{color:var(--red);font-family:var(--mono);font-size:14px;margin-right:8px}
+.lede{color:var(--muted);margin:6px 0 14px;font-size:13.5px}
+/* three documents */
+.docs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:start}
+@media(max-width:980px){.docs{grid-template-columns:1fr}}
+.doc{background:var(--card);border:1px solid var(--rule);box-shadow:0 2px 0 var(--rule2)}
+.doc header{padding:12px 15px 10px;border-bottom:2px solid var(--navy)}
+.doc.po header{background:#eef2f8}.doc.grn header{background:#eef5ee}.doc.inv header{background:#fdf3e0}
+.doc .kind{font:700 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.doc .num{font:700 19px var(--mono);color:var(--navy2)}
+.doc .meta{font-size:12.5px;color:var(--muted)}
+.doc table{width:100%;border-collapse:collapse;font-size:12.8px}
+.doc th{font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  text-align:right;padding:8px 10px 5px;border-bottom:1px solid var(--rule)}
+.doc th:first-child{text-align:left;padding-left:15px}
+.doc td{padding:7px 10px;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;
+  border-bottom:1px dotted var(--rule2);vertical-align:top}
+.doc td:first-child{text-align:left;font-family:inherit;padding-left:15px}
+.doc td .sku{display:block;font:700 10.5px var(--mono);color:var(--muted)}
+.doc tfoot td{font-weight:700;border-top:2px solid var(--navy);border-bottom:0;background:var(--paper2)}
+td.diff{background:var(--red-bg);color:var(--red);font-weight:700}
+td.same{color:var(--green)}
+.legend{font-size:12.5px;color:var(--muted);margin-top:9px}
+.sw{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin:0 4px 0 12px;border:1px solid var(--rule)}
+.sw.r{background:var(--red-bg)} .sw.g{background:var(--green-bg)}
+/* lower grid */
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--rule);padding:16px 18px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters label{font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+select{font:600 13.5px inherit;padding:7px 9px;border:1px solid var(--navy);background:#fff;color:var(--ink);border-radius:2px}
+.chip{appearance:none;border:1px solid var(--rule);background:var(--paper);padding:6px 11px;border-radius:999px;
+  cursor:pointer;font:700 12px var(--mono);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.count{margin-left:auto;font:700 12.5px var(--mono);color:var(--muted)}
+table.exc{width:100%;border-collapse:collapse;font-size:13.2px}
+table.exc th{font:700 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:6px 8px;border-bottom:2px solid var(--navy)}
+table.exc td{padding:9px 8px;border-bottom:1px dotted var(--rule);vertical-align:top}
+table.exc td.amt{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.code{font:700 11.5px var(--mono);color:var(--navy)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font:700 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.pill.error{background:var(--red-bg);color:var(--red)}
+.pill.warning{background:var(--amber-bg);color:var(--amber)}
+.pill.info{background:var(--blue-bg);color:var(--blue)}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);font-style:italic}
+/* GST breakup ledger */
+.ledger{width:100%;border-collapse:collapse;font-size:14px}
+.ledger td{padding:8px 2px;border-bottom:1px dotted var(--rule)}
+.ledger td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ledger tr.total td{border-top:3px double var(--navy);border-bottom:0;font-weight:800;font-size:16.5px;color:var(--navy2);padding-top:11px}
+.ledger .dim{color:var(--muted)} .ledger .zero{color:#b7ad92}
+.itc{margin-top:13px;padding:10px 12px;font-size:13px;border-left:4px solid var(--green);background:var(--green-bg)}
+.itc.blocked{border-color:var(--red);background:var(--red-bg)}
+/* chart */
+.chartbox{background:var(--card);border:1px solid var(--rule);padding:16px 18px 8px}
+svg{width:100%;height:auto;display:block}
+.bar-lab{font:700 12px var(--mono);fill:var(--ink)}
+.bar-val{font:700 12.5px var(--mono);fill:var(--navy2)}
+.axis{font:11px var(--mono);fill:var(--muted)}
+footer{margin-top:34px;border-top:3px double var(--navy);padding-top:12px;color:var(--muted);font-size:12.5px;
+  display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between}
+footer .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Accounts Payable &middot; Purchase Ledger</div>
+  <h1>GST 3-Way Match Dashboard</h1>
+  <p class="sub">Every vendor invoice is checked against its <b>purchase order</b> and
+  <b>goods receipt note</b> before payment — quantity, rate, HSN, GST rate and tax head
+  (CGST/SGST vs IGST). Pick an invoice below; the three documents, exceptions, amounts
+  and GST breakup all follow. Sample data, amounts in rupees (&#8377;).</p>
+  <div class="selector" id="selector" role="group" aria-label="Choose invoice"></div>
+</header>
+
+<section class="strip" aria-label="Match summary">
+  <div class="box"><div class="lab">Match status</div><div id="status"></div>
+    <div class="note" id="statusNote"></div></div>
+  <div class="box"><div class="lab">Invoice total</div><div class="big" id="kTotal"></div>
+    <div class="note" id="kTotalNote"></div></div>
+  <div class="box"><div class="lab">Exceptions</div><div class="big" id="kExc"></div>
+    <div class="note" id="kExcNote"></div></div>
+  <div class="box"><div class="lab">Amount at risk</div><div class="big" id="kRisk"></div>
+    <div class="note">Sum of error / warning impacts</div></div>
+</section>
+
+<h2><span class="no">01</span>Three documents, side by side</h2>
+<p class="lede">Ordered vs received vs billed, line by line. Invoice cells that disagree with the PO / GRN are shaded.</p>
+<section class="docs" id="docs"></section>
+<p class="legend">Reading the invoice column:
+  <span class="sw r"></span>differs from PO / GRN
+  <span class="sw g"></span>agrees &nbsp;&middot;&nbsp; GRN quantity is cumulative across partial receipts.</p>
+
+<h2><span class="no">02</span>Amounts — PO vs GRN vs Invoice</h2>
+<p class="lede">Taxable value (solid) plus GST (hatched top segment), valued at each document's own quantity and rate.</p>
+<section class="chartbox"><div id="chart"></div></section>
+
+<h2><span class="no">03</span>Exceptions &amp; GST breakup</h2>
+<p class="lede">Filter the exception list by type and severity. The ledger on the right is the invoice's tax breakup as computed from its lines.</p>
+<section class="grid">
+  <div class="panel">
+    <div class="filters">
+      <label for="typeSel">Type</label>
+      <select id="typeSel">
+        <option value="all">All types</option>
+        <option>Quantity</option><option>Rate</option><option>Tax</option>
+        <option>Document</option><option>Arithmetic</option>
+      </select>
+      <span id="sevChips" role="group" aria-label="Severity filter"></span>
+      <span class="count" id="excCount"></span>
+    </div>
+    <div id="excWrap"></div>
+  </div>
+  <div class="panel">
+    <div class="lab" style="font:700 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)">GST breakup — invoice</div>
+    <table class="ledger" id="gstTable" style="margin-top:8px"></table>
+    <div class="itc" id="itcNote"></div>
+  </div>
+</section>
+
+<footer>
+  <span>Rule of the ledger: <b>error</b> and <b>warning</b> block payment; <b>info</b> is a note only.</span>
+  <span class="mono">PO &rarr; GRN &rarr; Invoice &rarr; Pay</span>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* Sample invoices. Lines carry PO / GRN / invoice figures so the three
+   columns and every total are computed, never typed twice. */
+var INVOICES = [
+{ id:"INV/26-27/1047", vendor:"Sahyadri Packaging Pvt Ltd", gstin:"27AAKCS4821P1Z6",
+  po:"PO-2026-0318", poDate:"05 Dec 2026", grn:"GRN-8841 + GRN-8857", grnDate:"08 & 11 Dec 2026",
+  invDate:"12 Dec 2026", supply:"Maharashtra (27) → Maharashtra (27)", taxType:"intra", roundOff:0,
+  lines:[
+    {sku:"CTN-5PLY",desc:"5-ply corrugated carton 18×12×12",hsnPo:"4819",hsnInv:"4819",poQty:2000,grnQty:2000,invQty:2000,poRate:42,invRate:42,gstPo:18,gstInv:18},
+    {sku:"TAPE-48",desc:"BOPP packing tape 48mm × 65m",hsnPo:"3919",hsnInv:"3919",poQty:600,grnQty:600,invQty:600,poRate:38.5,invRate:38.5,gstPo:18,gstInv:18},
+    {sku:"LBL-A4",desc:"Shipping labels A4 (100 sheets)",hsnPo:"4821",hsnInv:"4821",poQty:120,grnQty:120,invQty:120,poRate:310,invRate:310,gstPo:18,gstInv:18}
+  ],
+  exceptions:[
+    {code:"ROUND_OFF_APPLIED",type:"Arithmetic",severity:"info",detail:"Invoice total already to the nearest rupee; no round-off needed.",impact:0}
+  ]},
+{ id:"INV/26-27/2210", vendor:"Deccan Electricals & Cables", gstin:"27AAECD9034K1ZT",
+  po:"PO-2026-0341", poDate:"02 Dec 2026", grn:"GRN-8890", grnDate:"09 Dec 2026",
+  invDate:"13 Dec 2026", supply:"Maharashtra (27) → Maharashtra (27)", taxType:"intra", roundOff:0,
+  lines:[
+    {sku:"CBL-2.5",desc:"FR copper cable 2.5 sq mm, 90m coil",hsnPo:"8544",hsnInv:"8544",poQty:400,grnQty:360,invQty:400,poRate:1450,invRate:1520,gstPo:18,gstInv:18},
+    {sku:"MCB-32",desc:"MCB 32A double pole",hsnPo:"8536",hsnInv:"8537",poQty:250,grnQty:250,invQty:250,poRate:420,invRate:420,gstPo:18,gstInv:28}
+  ],
+  exceptions:[
+    {code:"QTY_EXCEEDS_GRN",type:"Quantity",severity:"error",detail:"CBL-2.5: invoiced 400 coils but GRN-8890 received only 360 — 40 coils not yet delivered.",impact:60800},
+    {code:"RATE_OVERCHARGE",type:"Rate",severity:"error",detail:"CBL-2.5: invoice rate ₹1,520 vs PO rate ₹1,450 (+₹70 × 400 coils).",impact:28000},
+    {code:"HSN_MISMATCH",type:"Tax",severity:"error",detail:"MCB-32: invoice HSN 8537 vs PO HSN 8536.",impact:0},
+    {code:"GST_RATE_MISMATCH",type:"Tax",severity:"error",detail:"MCB-32: GST charged at 28% against PO rate of 18% on ₹1,05,000 taxable.",impact:10500},
+    {code:"INVOICE_BEFORE_GRN",type:"Document",severity:"info",detail:"Invoice dated 13 Dec, four days after receipt — normal sequence.",impact:0}
+  ]},
+{ id:"KT/1187", vendor:"Kaveri Textiles LLP", gstin:"29AAQFK2210M1Z8",
+  po:"PO-2026-0355", poDate:"06 Dec 2026", grn:"GRN-8912", grnDate:"14 Dec 2026",
+  invDate:"15 Dec 2026", supply:"Karnataka (29) → Maharashtra (27)", taxType:"inter", roundOff:0.4,
+  lines:[
+    {sku:"FAB-POP",desc:"Cotton poplin 44 inch, per metre",hsnPo:"5208",hsnInv:"5208",poQty:5000,grnQty:5000,invQty:4808,poRate:96,invRate:94,gstPo:5,gstInv:5},
+    {sku:"FAB-DNM",desc:"Denim 12 oz, per metre",hsnPo:"5209",hsnInv:"5209",poQty:2000,grnQty:2000,invQty:2000,poRate:185,invRate:185,gstPo:5,gstInv:5}
+  ],
+  exceptions:[
+    {code:"RATE_UNDERCHARGE",type:"Rate",severity:"warning",detail:"FAB-POP: invoice rate ₹94 vs PO rate ₹96 — vendor billed ₹2/m less; confirm before paying short.",impact:9616},
+    {code:"LINE_NOT_INVOICED",type:"Quantity",severity:"info",detail:"FAB-POP: 192 m received but not on this invoice — expected on a supplementary bill.",impact:0},
+    {code:"ROUND_OFF_APPLIED",type:"Arithmetic",severity:"info",detail:"Total rounded up by ₹0.40 to the nearest rupee.",impact:0.4}
+  ]},
+{ id:"INV-0093", vendor:"Malabar Spices Exports", gstin:"32AAKFM7731R1Z4",
+  po:"PO-2026-0290", poDate:"24 Nov 2026", grn:"GRN-8702", grnDate:"01 Dec 2026",
+  invDate:"03 Dec 2026", supply:"Kerala (32) → Maharashtra (27)", taxType:"inter", roundOff:0,
+  lines:[
+    {sku:"SPC-BLK",desc:"Black pepper 500g retail pack",hsnPo:"0904",hsnInv:"0904",poQty:1200,grnQty:1200,invQty:1200,poRate:265,invRate:265,gstPo:5,gstInv:5},
+    {sku:"SPC-CRD",desc:"Green cardamom 100g retail pack",hsnPo:"0908",hsnInv:"0908",poQty:800,grnQty:800,invQty:800,poRate:640,invRate:640,gstPo:5,gstInv:5}
+  ],
+  exceptions:[
+    {code:"DUPLICATE_INVOICE",type:"Document",severity:"error",detail:"INV-0093 from Malabar Spices Exports was already paid on 05 Dec 2026 (UTR …4417).",impact:871500},
+    {code:"TAX_HEAD_MISMATCH",type:"Tax",severity:"error",detail:"Inter-state supply (Kerala → Maharashtra) must carry IGST; invoice splits CGST + SGST instead.",impact:41500},
+    {code:"TOTAL_MISMATCH",type:"Arithmetic",severity:"warning",detail:"Declared total exceeds computed taxable + GST by ₹1,250.",impact:1250}
+  ]}
+];
+
+var state = { idx:0, type:"all", severity:"all" };
+var inr = function(n){ return "₹" + n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); };
+var inr0 = function(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); };
+var num = function(n){ return n.toLocaleString("en-IN"); };
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+/* Totals for one document view: qty/rate/gst picked per document. */
+function totals(inv, doc){
+  var taxable=0, gst=0;
+  inv.lines.forEach(function(l){
+    var qty  = doc==="po" ? l.poQty  : doc==="grn" ? l.grnQty : l.invQty;
+    var rate = doc==="inv" ? l.invRate : l.poRate;
+    var g    = doc==="inv" ? l.gstInv  : l.gstPo;
+    taxable += qty*rate; gst += qty*rate*g/100;
+  });
+  return {taxable:taxable, gst:gst, total:taxable+gst};
+}
+function statusOf(inv){
+  var blocking = inv.exceptions.filter(function(e){return e.severity!=="info";});
+  return { match: blocking.length===0, blocking:blocking,
+    errors: inv.exceptions.filter(function(e){return e.severity==="error";}).length,
+    warnings: inv.exceptions.filter(function(e){return e.severity==="warning";}).length,
+    infos: inv.exceptions.filter(function(e){return e.severity==="info";}).length,
+    risk: blocking.reduce(function(s,e){return s+e.impact;},0) };
+}
+
+function renderSelector(){
+  document.getElementById("selector").innerHTML = INVOICES.map(function(inv,i){
+    var s=statusOf(inv);
+    var tag = s.match ? '<span class="tag ok">● Match</span>'
+      : s.errors ? '<span class="tag bad">● Exception</span>' : '<span class="tag warn">● Review</span>';
+    return '<button type="button" data-i="'+i+'" aria-pressed="'+(i===state.idx)+'">'
+      + '<span class="inv">'+esc(inv.id)+'</span><span class="ven">'+esc(inv.vendor)+'</span>'+tag+'</button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("#selector button"),function(b){
+    b.addEventListener("click",function(){ state.idx=+b.dataset.i; render(); });
+  });
+}
+
+function docCard(kind, title, number, meta, rows, footLabel, footVal){
+  return '<article class="doc '+kind+'"><header><div class="kind">'+title+'</div>'
+    + '<div class="num">'+esc(number)+'</div><div class="meta">'+meta+'</div></header>'
+    + '<table><thead><tr><th>Item</th><th>Qty</th><th>Rate ₹</th><th>HSN / GST</th><th>Amount ₹</th></tr></thead>'
+    + '<tbody>'+rows+'</tbody><tfoot><tr><td colspan="4">'+footLabel+'</td><td>'+footVal+'</td></tr></tfoot></table></article>';
+}
+function renderDocs(inv){
+  function item(l){ return '<td>'+esc(l.desc)+'<span class="sku">'+esc(l.sku)+'</span></td>'; }
+  var poRows = inv.lines.map(function(l){
+    return '<tr>'+item(l)+'<td>'+num(l.poQty)+'</td><td>'+num(l.poRate)+'</td><td>'+l.hsnPo+' · '+l.gstPo+'%</td><td>'+num(l.poQty*l.poRate)+'</td></tr>';
+  }).join("");
+  var grnRows = inv.lines.map(function(l){
+    var short = l.grnQty < l.poQty;
+    return '<tr>'+item(l)+'<td class="'+(short?"diff":"same")+'">'+num(l.grnQty)+(short?" ⚠":"")+'</td><td>—</td><td>'+l.hsnPo+'</td><td>'+num(l.grnQty*l.poRate)+'</td></tr>';
+  }).join("");
+  var invRows = inv.lines.map(function(l){
+    var qBad=l.invQty>l.grnQty, rBad=l.invRate!==l.poRate, hBad=l.hsnInv!==l.hsnPo||l.gstInv!==l.gstPo;
+    return '<tr>'+item(l)
+      +'<td class="'+(qBad?"diff":"same")+'">'+num(l.invQty)+'</td>'
+      +'<td class="'+(rBad?"diff":"same")+'">'+num(l.invRate)+'</td>'
+      +'<td class="'+(hBad?"diff":"same")+'">'+l.hsnInv+' · '+l.gstInv+'%</td>'
+      +'<td>'+num(l.invQty*l.invRate)+'</td></tr>';
+  }).join("");
+  document.getElementById("docs").innerHTML =
+    docCard("po","1 · Purchase Order",inv.po,esc(inv.vendor)+"<br>"+inv.poDate+" · GSTIN "+inv.gstin,
+      poRows,"Ordered (taxable)",num(totals(inv,"po").taxable))
+  + docCard("grn","2 · Goods Receipt Note",inv.grn,"Received "+inv.grnDate+"<br>Valued at PO rate",
+      grnRows,"Received (taxable)",num(totals(inv,"grn").taxable))
+  + docCard("inv","3 · Vendor Invoice",inv.id,esc(inv.vendor)+"<br>"+inv.invDate+" · "+esc(inv.supply),
+      invRows,"Billed (taxable)",num(totals(inv,"inv").taxable));
+}
+
+function renderChart(inv){
+  var docs=[["Purchase order",totals(inv,"po"),"#17365d"],["Goods receipt",totals(inv,"grn"),"#177245"],["Invoice",totals(inv,"inv"),"#b3261e"]];
+  var max=Math.max.apply(null,docs.map(function(d){return d[1].total;}))||1;
+  var W=920,H=300,base=248,top=34,slot=W/3,barW=150,scale=(base-top)/max;
+  var grid="";
+  for(var f=0;f<=1.001;f+=0.25){
+    var y=base-(base-top)*f;
+    grid+='<line x1="70" x2="'+(W-16)+'" y1="'+y+'" y2="'+y+'" stroke="#e7dec8"/>'
+        + '<text class="axis" x="62" y="'+(y+4)+'" text-anchor="end">'+inr0(max*f)+'</text>';
+  }
+  var bars=docs.map(function(d,i){
+    var cx=70+slot*i+slot/2-30, x=cx-barW/2;
+    var hT=d[1].taxable*scale, hG=d[1].gst*scale;
+    return '<rect x="'+x+'" y="'+(base-hT)+'" width="'+barW+'" height="'+hT+'" fill="'+d[2]+'"/>'
+      + '<rect x="'+x+'" y="'+(base-hT-hG)+'" width="'+barW+'" height="'+hG+'" fill="'+d[2]+'" opacity="0.35"/>'
+      + '<rect x="'+x+'" y="'+(base-hT-hG)+'" width="'+barW+'" height="'+hG+'" fill="url(#hatch)"/>'
+      + '<text class="bar-val" x="'+cx+'" y="'+(base-hT-hG-9)+'" text-anchor="middle">'+inr0(d[1].total)+'</text>'
+      + '<text class="bar-lab" x="'+cx+'" y="'+(base+22)+'" text-anchor="middle">'+d[0]+'</text>'
+      + '<text class="axis" x="'+cx+'" y="'+(base+40)+'" text-anchor="middle">taxable '+inr0(d[1].taxable)+' · GST '+inr0(d[1].gst)+'</text>';
+  }).join("");
+  document.getElementById("chart").innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bar chart comparing PO, GRN and invoice totals">'
+    + '<defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">'
+    + '<rect width="7" height="7" fill="none"/><line x1="0" y1="0" x2="0" y2="7" stroke="#fffdf6" stroke-width="2.4"/></pattern></defs>'
+    + grid + '<line x1="70" x2="'+(W-16)+'" y1="'+base+'" y2="'+base+'" stroke="#17365d" stroke-width="2"/>' + bars + '</svg>';
+}
+
+function renderExceptions(inv){
+  var sevs=["all","error","warning","info"];
+  document.getElementById("sevChips").innerHTML = sevs.map(function(s){
+    var n = s==="all" ? inv.exceptions.length
+      : inv.exceptions.filter(function(e){return e.severity===s;}).length;
+    return '<button type="button" class="chip" data-sev="'+s+'" aria-pressed="'+(state.severity===s)+'">'
+      + (s==="all"?"All":s[0].toUpperCase()+s.slice(1))+" ("+n+")</button>";
+  }).join(" ");
+  Array.prototype.forEach.call(document.querySelectorAll("#sevChips .chip"),function(b){
+    b.addEventListener("click",function(){ state.severity=b.dataset.sev; renderExceptions(inv); });
+  });
+  var rows = inv.exceptions.filter(function(e){
+    return (state.type==="all"||e.type===state.type)
+        && (state.severity==="all"||e.severity===state.severity);
+  });
+  document.getElementById("excCount").textContent =
+    "showing "+rows.length+" of "+inv.exceptions.length;
+  document.getElementById("excWrap").innerHTML = rows.length
+    ? '<table class="exc"><thead><tr><th>Code</th><th>Type</th><th>Severity</th><th>Detail</th><th style="text-align:right">Impact</th></tr></thead><tbody>'
+      + rows.map(function(e){
+          return '<tr><td class="code">'+e.code+'</td><td>'+e.type+'</td>'
+            + '<td><span class="pill '+e.severity+'">'+e.severity+'</span></td>'
+            + '<td>'+esc(e.detail)+'</td><td class="amt">'+(e.impact?inr(e.impact):"—")+'</td></tr>';
+        }).join("") + '</tbody></table>'
+    : '<div class="empty">No exceptions match this filter — the ledger is clean here.</div>';
+}
+
+function renderGst(inv){
+  var t=totals(inv,"inv");
+  var cgst = inv.taxType==="intra" ? t.gst/2 : 0;
+  var sgst = inv.taxType==="intra" ? t.gst-cgst : 0;
+  var igst = inv.taxType==="inter" ? t.gst : 0;
+  var rates = inv.lines.map(function(l){return l.gstInv;})
+    .filter(function(v,i,a){return a.indexOf(v)===i;}).join("% / ")+"%";
+  function row(label,val,cls){
+    return '<tr><td class="'+(cls||"")+'">'+label+'</td><td class="'+(val===0?"zero":"")+'">'+inr(val)+'</td></tr>';
+  }
+  document.getElementById("gstTable").innerHTML =
+      row("Taxable value",t.taxable)
+    + row("CGST"+(inv.taxType==="intra"?" (half of "+rates+")":" — not applicable, inter-state"),cgst,"dim")
+    + row("SGST"+(inv.taxType==="intra"?" (half of "+rates+")":" — not applicable, inter-state"),sgst,"dim")
+    + row("IGST"+(inv.taxType==="inter"?" ("+rates+")":" — not applicable, intra-state"),igst,"dim")
+    + row("Round-off",inv.roundOff,"dim")
+    + '<tr class="total"><td>Invoice total</td><td>'+inr(t.total+inv.roundOff)+'</td></tr>';
+  var s=statusOf(inv), itc=document.getElementById("itcNote");
+  itc.className="itc"+(s.match?"":" blocked");
+  itc.innerHTML = s.match
+    ? "<b>Clear for payment.</b> Input tax credit of <b>"+inr(t.gst)+"</b> can be claimed against this invoice (subject to GSTR-2B reflection)."
+    : "<b>Payment blocked.</b> Resolve the "+s.blocking.length+" blocking exception(s) first — ITC of <b>"+inr(t.gst)+"</b> stays at risk until the invoice agrees with PO and GRN.";
+  return t;
+}
+
+function render(){
+  var inv=INVOICES[state.idx], s=statusOf(inv);
+  renderSelector(); renderDocs(inv); renderChart(inv); renderExceptions(inv);
+  var t=renderGst(inv);
+  document.getElementById("status").innerHTML =
+    '<span class="stamp '+(s.match?"match":"exception")+'">'+(s.match?"Match ✓":"Exception")+'</span>';
+  document.getElementById("statusNote").textContent = s.match
+    ? inv.id+" agrees with "+inv.po+" and "+inv.grn+"."
+    : inv.id+" held — do not pay until cleared.";
+  document.getElementById("kTotal").textContent = inr(t.total+inv.roundOff);
+  document.getElementById("kTotalNote").textContent =
+    "Taxable "+inr0(t.taxable)+" + GST "+inr0(t.gst)+" · "+(inv.taxType==="intra"?"CGST + SGST":"IGST");
+  document.getElementById("kExc").textContent = inv.exceptions.length;
+  document.getElementById("kExcNote").textContent =
+    s.errors+" error · "+s.warnings+" warning · "+s.infos+" info";
+  document.getElementById("kRisk").textContent = inr0(s.risk);
+  document.getElementById("kRisk").style.color = s.risk ? "var(--red)" : "var(--green)";
+}
+document.getElementById("typeSel").addEventListener("change",function(){
+  state.type=this.value; renderExceptions(INVOICES[state.idx]);
+});
+render();
+</script>
+</body>
+</html>

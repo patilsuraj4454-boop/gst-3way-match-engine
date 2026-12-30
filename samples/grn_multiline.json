@@ -1,0 +1,29 @@
+{
+  "po_no": "PO-202",
+  "receipts": [
+    {
+      "grn_date": "2026-01-08",
+      "grn_no": "GRN-1",
+      "items": [
+        {
+          "qty_received": 10,
+          "sku": "KB-1"
+        },
+        {
+          "qty_received": 12,
+          "sku": "MS-2"
+        }
+      ]
+    },
+    {
+      "grn_date": "2026-01-10",
+      "grn_no": "GRN-2",
+      "items": [
+        {
+          "qty_received": 8,
+          "sku": "MS-2"
+        }
+      ]
+    }
+  ]
+}

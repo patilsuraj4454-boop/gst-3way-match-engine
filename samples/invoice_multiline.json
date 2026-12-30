@@ -1,0 +1,32 @@
+{
+  "amount_in_words": "Rupees Twenty Three Thousand Six Hundred Only",
+  "cgst": 1800,
+  "gstin": "27AAPFU0939F1ZV",
+  "invoice_date": "2026-01-12",
+  "invoice_no": "INV-202",
+  "items": [
+    {
+      "description": "Keyboard",
+      "gst_rate": 18,
+      "hsn": "8471",
+      "qty": 10,
+      "rate": 1000,
+      "sku": "KB-1"
+    },
+    {
+      "description": "Mouse",
+      "gst_rate": 18,
+      "hsn": "8471",
+      "qty": 20,
+      "rate": 500,
+      "sku": "MS-2"
+    }
+  ],
+  "place_of_supply": "Maharashtra",
+  "po_no": "PO-202",
+  "sgst": 1800,
+  "taxable": 20000,
+  "total": 23600,
+  "vendor": "Acme Traders",
+  "vendor_state": "MH"
+}

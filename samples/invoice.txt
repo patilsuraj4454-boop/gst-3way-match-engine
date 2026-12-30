@@ -1,0 +1,8 @@
+po_no: PO-101
+invoice_no: INV-10
+vendor: Acme
+qty: 90
+rate: 500
+hsn: 8471
+gst_rate: 18
+total: 53100
