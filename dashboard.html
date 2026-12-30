@@ -410,5 +410,18 @@ document.getElementById("typeSel").addEventListener("change",function(){
 });
 render();
 </script>
+
+<!-- LIVE_PANEL -->
+<section style="margin:20px;padding:16px;border:1px solid #888;border-radius:12px;font-family:system-ui">
+<h2>Live backend</h2><p>Calls the running Python API with bundled sample data.</p>
+<button onclick="runLive()">Run live sample</button> <span id="live-status"></span>
+<pre id="live-output" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre></section>
+<script>
+async function runLive(){const st=document.getElementById('live-status'),out=document.getElementById('live-output');st.textContent='Running...';
+try{const sample=await (await fetch('/api/sample')).json();const payload=(sample=>({po:sample.po,grn:sample.grn,invoice:sample.invoice}))(sample);
+const r=await fetch('/api/reconcile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+const data=await r.json();st.textContent=r.ok?'Live result':'Error '+r.status;out.textContent=JSON.stringify(data,null,2);}
+catch(e){st.textContent='Backend offline — start python3 app.py';out.textContent=String(e);}}
+</script>
 </body>
 </html>

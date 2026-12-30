@@ -411,3 +411,8 @@ API key or extra packages needed:
 `POST /api/reconcile` includes an `ml` section; `POST /api/ml/score`
 returns only the ML score. Scores are decision support; the
 deterministic match remains the payment source of truth.
+
+
+## Production readiness
+
+Live-wired MVP: `python3 app.py` serves the dashboard, `/health`, and JSON APIs; Docker and CI are included. Enterprise production still requires external setup: No live GSTN/GSP, OCR/PDF ingestion, ERP ledger or SSO; GSTIN checks are structural only. Add authentication, a managed database, secrets management, observability and backups before handling real customer data.
